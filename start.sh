@@ -14,7 +14,12 @@ cleanup() {
 }
 trap cleanup TERM INT
 
-cd /app/backend && node src/server.js &
+cd /app/backend
+# Idempotent: CREATE TABLE IF NOT EXISTS + ON CONFLICT DO NOTHING, safe to run
+# on every boot. Keeps a free-tier deployment (no separate migrate step/shell)
+# self-provisioning.
+node src/scripts/migrate.js && node src/scripts/seed.js
+node src/server.js &
 API_PID=$!
 
 wait "$API_PID"

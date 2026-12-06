@@ -1,26 +1,9 @@
-databases:
-  - name: peoplecore-db
-    plan: free
-    databaseName: peoplecore
-    user: peoplecore
-
 services:
-  - type: pserv
-    name: peoplecore-payroll
-    runtime: docker
-    repo: https://github.com/RanjanChauhan08/peoplecore
-    dockerfilePath: ./payroll-service/Dockerfile
-    dockerContext: .
-    plan: free
-    envVars:
-      - key: PORT
-        value: 8000
-
   - type: web
     name: peoplecore-api
     runtime: docker
     repo: https://github.com/RanjanChauhan08/peoplecore
-    dockerfilePath: ./backend/Dockerfile
+    dockerfilePath: ./Dockerfile
     dockerContext: .
     plan: free
     envVars:
@@ -31,8 +14,6 @@ services:
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: DATABASE_URL
-        fromDatabase:
-          name: peoplecore-db
-          property: connectionString
+        sync: false
       - key: PAYROLL_SERVICE_URL
-        value: http://peoplecore-payroll:8000
+        value: http://localhost:8000

@@ -1,0 +1,68 @@
+databases:
+  - name: peoplecore-db
+    plan: free
+    databaseName: peoplecore
+    user: peoplecore
+
+services:
+  - type: redis
+    name: peoplecore-redis
+    plan: free
+    ipAllowList: []
+
+  - type: pserv
+    name: peoplecore-payroll
+    runtime: docker
+    repo: https://github.com/RanjanChauhan08/peoplecore
+    dockerfilePath: ./payroll-service/Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: PORT
+        value: 8000
+
+  - type: worker
+    name: peoplecore-worker
+    runtime: docker
+    repo: https://github.com/RanjanChauhan08/peoplecore
+    dockerfilePath: ./automation-worker/Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: peoplecore-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: peoplecore-redis
+          type: redis
+          property: connectionString
+      - key: PAYROLL_SERVICE_URL
+        value: http://peoplecore-payroll:8000
+
+  - type: web
+    name: peoplecore-api
+    runtime: docker
+    repo: https://github.com/RanjanChauhan08/peoplecore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: PORT
+        value: 4000
+      - key: JWT_ACCESS_TTL
+        value: 15m
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: peoplecore-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: peoplecore-redis
+          type: redis
+          property: connectionString
+      - key: PAYROLL_SERVICE_URL
+        value: http://peoplecore-payroll:8000

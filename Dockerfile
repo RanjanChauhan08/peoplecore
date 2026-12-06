@@ -15,7 +15,9 @@ COPY backend/package.json ./backend/package.json
 RUN cd backend && npm install --omit=dev
 
 COPY backend/src ./backend/src
-COPY database ./database
+# Placed inside backend/ so migrate.js/seed.js's relative path (../../database)
+# resolves the same way it does in local dev and the old standalone Dockerfile.
+COPY database ./backend/database
 
 # --- Python payroll service ---
 COPY payroll-service/requirements.txt ./payroll-service/requirements.txt

@@ -5,6 +5,7 @@ const { validateBody } = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { ApiError } = require('../middleware/errorHandler');
 const { getPayrollQueue } = require('../jobs/queue');
+const { runPayroll } = require('../services/payrollRunner');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -31,8 +32,10 @@ router.get('/periods', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// Enqueues a background, retry-safe job (processed by automation-worker, which calls the
-// Python payroll-service for the actual calculation) rather than computing payroll inline.
+// When REDIS_URL is configured (local docker-compose / full deployments), the run is enqueued
+// as a retry-safe background job for automation-worker. When it isn't (this deployment's
+// Render free tier has no Redis service), the same idempotent logic runs inline instead —
+// a documented trade-off: smaller payroll runs stay correct and safe to retry either way.
 router.post('/periods/:id/run', requireRole('payroll_specialist', 'administrator'), async (req, res, next) => {
   try {
     const periodResult = await query('SELECT * FROM payroll_periods WHERE id=$1 AND org_id=$2', [req.params.id, req.user.orgId]);
@@ -47,8 +50,16 @@ router.post('/periods/:id/run', requireRole('payroll_specialist', 'administrator
         attempts: 3,
         backoff: { type: 'exponential', delay: 5000 },
       });
+      return res.status(202).json({ data: { payrollPeriodId: period.id, status: 'processing' } });
     }
-    res.status(202).json({ data: { payrollPeriodId: period.id, status: 'processing' } });
+
+    try {
+      await runPayroll(period.id);
+      res.status(200).json({ data: { payrollPeriodId: period.id, status: 'completed' } });
+    } catch (runErr) {
+      await query(`UPDATE payroll_periods SET status='failed' WHERE id=$1`, [period.id]).catch(() => {});
+      throw runErr;
+    }
   } catch (err) { next(err); }
 });
 

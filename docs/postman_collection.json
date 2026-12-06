@@ -1,0 +1,32 @@
+{
+  "info": { "name": "PeopleCore API", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:4000/api/v1" }, { "key": "accessToken", "value": "" }],
+  "item": [
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"manager@peoplecoredemo.test\",\n  \"password\": \"Passw0rd!\"\n}" },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "List Employees",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/employees"
+      }
+    },
+    {
+      "name": "Submit Leave Request",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"employeeId\": \"\",\n  \"leaveTypeId\": \"\",\n  \"startDate\": \"2026-12-10\",\n  \"endDate\": \"2026-12-11\",\n  \"daysRequested\": 2\n}" },
+        "url": "{{baseUrl}}/leave/requests"
+      }
+    }
+  ]
+}

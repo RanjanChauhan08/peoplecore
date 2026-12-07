@@ -15,6 +15,16 @@ const documentsRoutes = require('./routes/documents.routes');
 const auditRoutes = require('./routes/audit.routes');
 
 const app = express();
+
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'PeopleCore API is running successfully!',
+    version: '1.0.0',
+    status: 'Live'
+  });
+});
+
 app.use(cors());
 app.use(express.json());
 app.use((req, res, next) => {
